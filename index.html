@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تقديم إدارة HF7</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+
+<style>
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  font-family:'Cairo',sans-serif;
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:url('https://cdn.discordapp.com/attachments/1420398906889470146/1449988324508041317/02929258-83A0-4191-AF48-0C85D0906C0D.png') center/cover no-repeat;
+}
+.overlay{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.7);
+  backdrop-filter:blur(8px);
+}
+.card{
+  position:relative;
+  z-index:2;
+  width:100%;
+  max-width:600px;
+  background:#020617f0;
+  border-radius:24px;
+  padding:30px;
+  box-shadow:0 0 60px #22d3ee66;
+  animation:show .7s ease;
+}
+@keyframes show{from{opacity:0;transform:scale(.9)}to{opacity:1}}
+h1{
+  text-align:center;
+  color:#22d3ee;
+  text-shadow:0 0 20px #22d3ee;
+}
+input,textarea{
+  width:100%;
+  margin-bottom:15px;
+  padding:14px;
+  border-radius:14px;
+  border:none;
+  background:#0f172a;
+  color:#e0f2fe;
+}
+textarea{height:90px;resize:none}
+input:focus,textarea:focus{
+  outline:none;
+  box-shadow:0 0 20px #22d3ee;
+}
+.select-box{margin-bottom:20px;position:relative}
+.select-box select{
+  width:100%;
+  padding:14px;
+  border:none;
+  border-radius:14px;
+  background:linear-gradient(135deg,#22d3ee,#3b82f6);
+  font-weight:800;
+  color:#020617;
+  cursor:pointer;
+  appearance:none;
+}
+.select-box::after{
+  content:"▼";
+  position:absolute;
+  left:15px;
+  top:50%;
+  transform:translateY(-50%);
+  font-weight:900;
+}
+button{
+  width:100%;
+  padding:16px;
+  border:none;
+  border-radius:16px;
+  background:linear-gradient(135deg,#22d3ee,#6366f1);
+  font-weight:900;
+  font-size:16px;
+  cursor:pointer;
+  transition:.3s;
+}
+button:hover{
+  transform:scale(1.05);
+  box-shadow:0 0 30px #22d3ee;
+}
+.msg{
+  display:none;
+  text-align:center;
+  margin-top:15px;
+  font-weight:800;
+}
+.ok{color:#22c55e}
+.err{color:#ef4444}
+.login-btn{
+  display:block;
+  text-align:center;
+  padding:15px;
+  border-radius:14px;
+  background:linear-gradient(135deg,#5865F2,#22d3ee);
+  color:#fff;
+  font-weight:700;
+  text-decoration:none;
+  box-shadow:0 0 25px #5865F2;
+  transition:.3s;
+}
+.login-btn:hover{
+  transform:scale(1.08);
+  box-shadow:0 0 40px #22d3ee;
+}
+</style>
+</head>
+
+<body>
+<div class="overlay"></div>
+
+<div class="card" id="app" style="display:none">
+<h1>تقديم إدارة HF7</h1>
+
+<form id="form">
+<input id="username" placeholder="اسمك" required>
+<input id="age" placeholder="عمرك (اختياري)">
+<textarea id="exp" placeholder="وش خبرتك" required></textarea>
+<textarea id="why" placeholder="ليه نختارك وش المميز فيك" required></textarea>
+<input id="time" placeholder="كم مدة تفاعلك" required>
+
+<div class="select-box">
+<select id="section" required>
+<option value="">هل بتأدي القسم؟</option>
+<option value="نعم">نعم</option>
+<option value="لا">لا</option>
+</select>
+</div>
+
+<button type="submit">🚀 إرسال التقديم</button>
+<div class="msg" id="msg"></div>
+</form>
+</div>
+
+<!-- زر تسجيل الدخول -->
+<div class="card" id="login" style="display:block;text-align:center">
+<a class="login-btn" id="discord-login">تسجيل الدخول عبر Discord</a>
+</div>
+
+<script>
+const CLIENT_ID = "1450261991208779900";
+const API = "https://fi6.bot-hosting.net:21351/apply";
+
+// منع تكرار
+if(localStorage.getItem("hf7_applied")){
+  document.body.innerHTML="<h2 style='color:white'>❌ سبق وقدمت</h2>";
+}
+
+// OAuth Discord
+const redirect_uri = encodeURIComponent("https://fhd580522-spec.github.io/apply-HF7/");
+const oauthUrl = `https://discord.com/oauth2/authorize?client_id=${CLIENT_ID}&response_type=token&scope=identify&redirect_uri=${redirect_uri}`;
+
+const token = new URLSearchParams(location.hash.slice(1)).get("access_token");
+
+if(!token){
+  document.getElementById("login").style.display = "block";
+  document.getElementById("discord-login").href = oauthUrl;
+}else{
+  document.getElementById("login").style.display = "none";
+  fetch("https://discord.com/api/users/@me",{
+    headers:{Authorization:`Bearer ${token}`}
+  }).then(r=>r.json()).then(user=>{
+    document.getElementById("app").style.display="block";
+    document.getElementById("username").value = user.username + "#" + user.discriminator;
+
+    document.getElementById("form").onsubmit = async e =>{
+      e.preventDefault();
+      const data={
+        discordId:user.id,
+        username:username.value,
+        age:age.value,
+        experience:exp.value,
+        why:why.value,
+        activeTime:time.value,
+        section:section.value,
+        submittedAt:new Date().toISOString()
+      };
+      try{
+        const res = await fetch(API,{
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify(data)
+        });
+        msg.style.display="block";
+        if(res.ok){
+          msg.className="msg ok";
+          msg.innerText="✅ تم إرسال التقديم";
+          localStorage.setItem("hf7_applied","yes");
+          form.reset();
+        }else{
+          msg.className="msg err";
+          msg.innerText="❌ حدث خطأ";
+        }
+      }catch(err){
+        msg.className="msg err";
+        msg.innerText="❌ حدث خطأ";
+        console.error(err);
+      }
+    };
+  });
+}
+</script>
+
+</body>
+</html>
